@@ -1,7 +1,3 @@
-### Implementation
-* 
-* [[Changelog|Changelog]]
-
 # Welcome to the Flight & Passenger Manager Wiki
 
 This wiki provides comprehensive documentation for the **Flight & Passenger Manager**, a Django-based web application for managing flight schedules and passenger bookings.
