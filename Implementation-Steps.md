@@ -1,9 +1,9 @@
 # Flight & Passenger Manager - Implementation Steps
 
 ## Prerequisites
-- Python 3.14 installed on Windows
-- uv (Python package and environment manager)
-- Git (optional, for version control)
+- `Python 3.14` installed on Windows
+- `uv` (Python package and environment manager)
+- `Git` (optional, for version control)
 - Code editor (VS Code, PyCharm, etc.)
 
 ---
