@@ -9,7 +9,7 @@
 | **Date**         | November 2025              |
 | **Prepared By**  | SB                         |
 | **Reviewed By**  | —                          |
-| **Status**       | Draft / Active Development |
+| **Status**       | Finalize |
 
 ---
 
