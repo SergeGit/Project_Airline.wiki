@@ -6,9 +6,9 @@ The **Flight & Passenger Manager** is a Django web application for managing flig
 It provides:
 
 * Administrative tools for airline staff to manage flight schedules, airports, and passengers.
-* Public interfaces for viewing flights and booking passengers onto flights.
-* A robust data model with relationships and validation.
-* (Optionally) a REST API for integration with other systems.
+* Public interfaces for users to view flights, register, log in, and book seats.
+* A personalized user experience with profiles and seat preferences.
+* A data-driven dashboard for viewing booking statistics.
 
 ---
 
@@ -20,7 +20,7 @@ By completing this project, you will:
 * Use Django’s ORM, views, URL routing, templates, and admin interface.
 * Implement CRUD operations and user authentication.
 * Create a web interface for users to browse flights and make bookings.
-* (Optional) Implement advanced features like seat capacity, search, and analytics.
+* Implement advanced features like real-time seat selection, search, and analytics.
 
 ---
 
@@ -30,8 +30,8 @@ By completing this project, you will:
 
 | Role               | Permissions                                                                           |
 | :----------------- | ------------------------------------------------------------------------------------- |
-| **Admin**          | Manage airports, flights, passengers, and bookings (via Django admin or internal UI). |
-| **Passenger/User** | View flights, view flight details, book or cancel flights (if logged in).             |
+| **Admin**          | Manage airports, flights, passengers, and bookings (via Django admin). |
+| **Passenger/User** | View flights, search, view flight details, book/cancel flights, manage profile.       |
 | **Anonymous User** | Can browse flight list and details but cannot book.                                   |
 
 ---
@@ -41,46 +41,40 @@ By completing this project, you will:
 #### Flight Management
 
 * View a list of all available flights.
+* Search and filter flights by origin, destination, and departure date.
 * Each flight has:
-
   * Origin Airport
   * Destination Airport
   * Duration
   * Departure and Arrival times
-  * Seat capacity (optional)
+  * Seat capacity
 * Admins can create, edit, and delete flights.
 
 #### Passenger Management
 
 * Each passenger has:
-
   * First name
   * Last name
   * Email
-* Passengers can be created via admin or user registration.
+  * Seat preference (Aisle, Window, Middle)
+* Passengers are created automatically upon user registration.
 * Each passenger can be booked onto multiple flights.
 
 #### Booking System
 
-* A passenger can book onto a flight if:
+* A user can book a seat on a flight if:
+  * They are logged in.
+  * The flight is not in the past.
+  * The flight is not full.
+  * They have not already booked on that flight.
+* Users can select a specific seat from a real-time seat map.
+* Bookings can be canceled by the user via a confirmation modal.
 
-  * The flight exists.
-  * The passenger isn’t already booked.
-  * Seats are available (if capacity limit is enabled).
-* Bookings can be created or canceled by authorized users.
-* Admin can see and manage all bookings.
+#### User-Specific Features
 
-#### Flight Details View
-
-* Shows flight info (origin, destination, duration, departure time, etc.)
-* Lists all passengers currently booked on the flight.
-* Shows passengers not yet booked (for admin booking).
-
-#### Authentication
-
-* Login and Logout pages.
-* (Optional) Passenger signup for self-registration.
-* Protect booking endpoints for logged-in users.
+* **My Flights**: A page for users to view their upcoming and past bookings.
+* **My Profile**: A page for users to update their name and seat preference.
+* **Dashboard**: A page displaying booking statistics, including popular routes and booking trends.
 
 #### Admin Interface
 
@@ -90,34 +84,60 @@ By completing this project, you will:
 
 ---
 
-## 4. Advanced / Optional Features
+## 4. System Design
 
-Choose at least **one**:
+### 4.1 Data Model Diagram
 
-* Flight seat capacity tracking.
-* Flight search/filter by origin, destination, or date.
-* Booking cancellation by user.
-* Email notifications (e.g., booking confirmation).
-* REST API (via Django REST Framework).
-* Dashboard analytics (e.g., busiest routes, flight occupancy).
-* CSV export/import for data.
-* Real-time updates (via WebSockets/Channels).
-* Integration with Google Maps API for visualizing flight routes.
+```mermaid
+erDiagram
+    AIRPORT ||--o{ FLIGHT : "origin"
+    AIRPORT ||--o{ FLIGHT : "destination"
+    FLIGHT ||--o{ BOOKING : "has"
+    PASSENGER ||--o{ BOOKING : "makes"
+    USER ||--o| PASSENGER : "links to"
 
----
+    AIRPORT {
+        string code PK "3-letter IATA"
+        string city
+        string name
+    }
 
-## 5. System Design
+    FLIGHT {
+        int id PK
+        int origin_id FK
+        int destination_id FK
+        datetime departure_time
+        datetime arrival_time
+        int duration "minutes"
+        int seat_capacity
+    }
 
-### 5.1 Data Model Diagram
+    PASSENGER {
+        int id PK
+        string first_name
+        string last_name
+        string email
+        int user_id FK "nullable"
+        string seat_preference "nullable"
+    }
 
+    BOOKING {
+        int id PK
+        int flight_id FK
+        int passenger_id FK
+        string seat_number "nullable"
+        datetime booked_at
+    }
+
+    USER {
+        int id PK
+        string username
+        string email
+        string password_hash
+    }
 ```
-Airport (1) ───< (∞) Flight (∞) >─── (∞) Passenger
-                     |
-                     |
-                  Booking (optional through model)
-```
 
-### 5.2 Database Schema
+### 4.2 Database Schema
 
 #### **Airport**
 
@@ -126,7 +146,7 @@ Airport (1) ───< (∞) Flight (∞) >─── (∞) Passenger
 | `id`   | Integer (auto) | Primary Key              |
 | `code` | CharField(3)   | Airport code (e.g., JFK) |
 | `city` | CharField(64)  | Airport city             |
-| `name` | CharField(128) | Full name (optional)     |
+| `name` | CharField(128) | Full name of the airport |
 
 #### **Flight**
 
@@ -138,207 +158,97 @@ Airport (1) ───< (∞) Flight (∞) >─── (∞) Passenger
 | `duration`       | IntegerField                     | Duration in minutes |
 | `departure_time` | DateTimeField                    | Departure           |
 | `arrival_time`   | DateTimeField                    | Arrival             |
-| `seat_capacity`  | IntegerField                     | Optional            |
-| `created_at`     | DateTimeField(auto_now_add=True) |                     |
+| `seat_capacity`  | IntegerField                     | Total seats         |
 
 #### **Passenger**
 
-| Field        | Type                           | Description                  |
-| :----------- | ------------------------------ | ---------------------------- |
-| `id`         | Integer (auto)                 | Primary Key                  |
-| `first_name` | CharField(64)                  | Passenger first name         |
-| `last_name`  | CharField(64)                  | Passenger last name          |
-| `email`      | EmailField                     | Optional                     |
-| `user`       | OneToOneField(User, null=True) | Optional link to Django User |
+| Field             | Type                           | Description                  |
+| :---------------- | ------------------------------ | ---------------------------- |
+| `id`              | Integer (auto)                 | Primary Key                  |
+| `user`            | OneToOneField(User, null=True) | Link to Django User          |
+| `first_name`      | CharField(64)                  | Passenger's first name       |
+| `last_name`       | CharField(64)                  | Passenger's last name        |
+| `email`           | EmailField                     | Passenger's email (unique)   |
+| `seat_preference` | CharField(1, null=True)        | 'A', 'W', or 'M'             |
 
-#### **Booking** (optional “through” table)
+#### **Booking**
 
 | Field         | Type                                   | Description |
 | :------------ | -------------------------------------- | ----------- |
 | `id`          | Integer (auto)                         | Primary Key |
-| `passenger`   | ForeignKey(Passenger)                  |             |
 | `flight`      | ForeignKey(Flight)                     |             |
-| `seat_number` | CharField(5, null=True)                | Optional    |
+| `passenger`   | ForeignKey(Passenger)                  |             |
+| `seat_number` | CharField(4, null=True)                | e.g., "12A" |
 | `booked_at`   | DateTimeField(auto_now_add=True)       |             |
-| `status`      | CharField(choices: CONFIRMED/CANCELED) |             |
-
-**Relationship**:
-`Passenger` ↔ `Flight` is Many-to-Many (either direct or via Booking).
 
 ---
 
-## 6. URL Endpoints
+## 5. URL Endpoints
 
-| Endpoint                    | Method   | Description                                      |
-| :-------------------------- | -------- | ------------------------------------------------ |
-| `/`                         | GET      | Home page (redirect to `/flights/`)              |
-| `/flights/`                 | GET      | List all flights                                 |
-| `/flights/<int:id>/`        | GET      | Show flight details                              |
-| `/flights/<int:id>/book/`   | POST     | Add booking for current user or chosen passenger |
-| `/flights/<int:id>/cancel/` | POST     | Cancel booking                                   |
-| `/passengers/`              | GET      | List all passengers (admin only)                 |
-| `/passengers/<int:id>/`     | GET      | Show passenger details and their flights         |
-| `/login/`                   | GET/POST | User login                                       |
-| `/logout/`                  | GET      | User logout                                      |
-| `/register/`                | GET/POST | Passenger self-registration (optional)           |
-| `/admin/`                   | -        | Django admin dashboard                           |
-
----
-
-## 7. User Stories
-
-### Admin
-
-* “As an admin, I want to add new airports and flights so that I can maintain the flight schedule.”
-* “As an admin, I want to view all passengers booked on a given flight.”
-* “As an admin, I want to book passengers onto flights manually.”
-
-### Passenger
-
-* “As a passenger, I want to view all available flights.”
-* “As a passenger, I want to see details for a specific flight.”
-* “As a passenger, I want to book myself onto a flight.”
-* “As a passenger, I want to see a list of all my bookings.”
-* “As a passenger, I want to cancel a booking if my plans change.”
-
-### Visitor
-
-* “As a visitor, I want to browse flight information without logging in.”
+| Endpoint                       | Method   | Description                                      |
+| :----------------------------- | -------- | ------------------------------------------------ |
+| `/`                            | GET      | Home page (redirect to `/flights/`)              |
+| `/flights/`                    | GET      | List all flights and handle flight searches      |
+| `/flights/<int:flight_id>/`    | GET      | Show flight details and seat map                 |
+| `/flights/<int:flight_id>/book/` | POST     | Book a selected seat on a flight                 |
+| `/flights/<int:flight_id>/unbook/`| POST     | Cancel a booking on a flight                   |
+| `/register/`                   | GET/POST | User registration                                |
+| `/login/`                      | GET/POST | User login                                       |
+| `/logout/`                     | POST     | User logout                                      |
+| `/myflights/`                  | GET      | View the current user's bookings                 |
+| `/profile/`                    | GET/POST | View and update the user's profile               |
+| `/dashboard/`                  | GET      | View booking statistics and dashboard            |
+| `/admin/`                      | -        | Django admin dashboard                           |
 
 ---
 
-## 8. Views & Templates
+## 6. Views & Templates
 
-| View               | Template                 | Description                                    |
-| :----------------- | ------------------------ | ---------------------------------------------- |
-| `index`            | `flights/index.html`     | List all flights                               |
-| `flight_detail`    | `flights/detail.html`    | Flight info + booked passengers + booking form |
-| `book_flight`      | —                        | Handles booking POST                           |
-| `cancel_booking`   | —                        | Handles booking cancellation                   |
-| `passenger_detail` | `passengers/detail.html` | Passenger’s info + their flights               |
-| `login_view`       | `users/login.html`       | Login form                                     |
-| `register_view`    | `users/register.html`    | Signup form                                    |
-| `logout_view`      | —                        | Log out and redirect                           |
-
----
-
-## 9. Admin Interface
-
-* Manage all models (`Airport`, `Flight`, `Passenger`, `Booking`).
-* Inline editing: show bookings within `FlightAdmin` and/or `PassengerAdmin`.
-* Search by name, code, or ID.
-* Filters for origin/destination in `FlightAdmin`.
+| View            | Template                    | Description                                    |
+| :-------------- | --------------------------- | ---------------------------------------------- |
+| `index`         | `flights/index.html`        | List all flights and display search form       |
+| `flight_detail` | `flights/flight_detail.html`| Flight info, passenger list, and seat map      |
+| `book_flight`   | —                           | Handles booking POST request                   |
+| `unbook_flight` | —                           | Handles booking cancellation POST request      |
+| `register`      | `flights/register.html`     | User registration form                         |
+| `login_view`    | `flights/login.html`        | User login form                                |
+| `logout_view`   | —                           | Logs out the user and redirects                |
+| `my_flights`    | `flights/my_flights.html`   | Lists the user's upcoming and past flights     |
+| `profile`       | `flights/profile.html`      | Displays form to update user profile           |
+| `dashboard`     | `flights/dashboard.html`    | Displays booking statistics and charts         |
 
 ---
 
-## 10. Authentication Flow
-
-* Use Django’s built-in auth system.
-* `Passenger` model may link to `User` model via `OneToOneField`.
-* Public (anonymous) access for viewing flights only.
-* Authenticated users can book/cancel flights.
-
----
-
-## 11. Error Handling
-
-| Condition                        | Response                  |
-| :------------------------------- | ------------------------- |
-| Flight ID not found              | Return `404` page         |
-| Invalid booking (already booked) | Show friendly message     |
-| Flight full (if capacity used)   | Show “No seats available” |
-| Not authenticated                | Redirect to login page    |
-| Missing or invalid form data     | Show validation errors    |
-
----
-
-## 12. Optional API Endpoints (if implementing REST)
-
-| Endpoint                      | Method    | Description                |
-| :---------------------------- | --------- | -------------------------- |
-| `/api/flights/`               | GET       | List all flights           |
-| `/api/flights/<id>/`          | GET       | Flight details             |
-| `/api/flights/<id>/bookings/` | GET       | List all passengers booked |
-| `/api/passengers/`            | GET       | List passengers            |
-| `/api/bookings/`              | POST      | Create booking             |
-| `/api/bookings/<id>/cancel/`  | PUT/PATCH | Cancel booking             |
-
----
-
-## 13. Extra Feature Examples
-
-You may pick one or more for your final project:
-
-* **Capacity tracking:** Flight has limited seats, booking closes when full.
-* **Flight search:** Filter flights by date, origin, destination.
-* **Booking history:** Show user’s bookings with date/time and status.
-* **Email alerts:** Send confirmation or cancellation notices.
-* **Analytics dashboard:** Charts showing flight utilization, busiest routes.
-* **REST API:** For mobile or external integrations.
-* **CSV Export:** Allow admin to export passenger or booking data.
-* **Map Integration:** Show origin–destination routes on a map.
-
----
-
-## 14. Deliverables
-
-* Django project source code.
-* `requirements.txt` file with dependencies.
-* Database migrations.
-* Templates, static files (CSS, JS, etc.).
-* Admin setup with at least sample data.
-* README including:
-
-  * Setup instructions.
-  * App structure.
-  * Description of implemented features.
-  * Explanation of your “personal touch.”
-
----
-
-## 15. Suggested Folder Structure
+## 7. Project Structure
 
 ```
-flightmanager/
-├── flightmanager/          # project settings
+flight_manager/
+├── airline/                # Project settings
 │   ├── settings.py
 │   ├── urls.py
-│   ├── wsgi.py
-│   └── asgi.py
-│
-├── flights/                # main app
-│   ├── models.py
-│   ├── views.py
-│   ├── urls.py
-│   ├── admin.py
+│   └── ...
+├── flights/                # Main app
+│   ├── migrations/
+│   ├── static/flights/
+│   │   └── styles.css
 │   ├── templates/flights/
+│   │   ├── layout.html
 │   │   ├── index.html
-│   │   └── detail.html
-│   └── static/flights/
-│
-├── users/ (optional)
-│   ├── views.py
-│   ├── urls.py
-│   ├── templates/users/
+│   │   ├── flight_detail.html
+│   │   ├── my_flights.html
+│   │   ├── register.html
 │   │   ├── login.html
-│   │   └── register.html
-│
+│   │   ├── dashboard.html
+│   │   └── profile.html
+│   ├── fixtures/
+│   │   └── initial_data.json
+│   ├── admin.py
+│   ├── forms.py
+│   ├── models.py
+│   ├── tests.py
+│   └── views.py
+├── .gitignore
+├── db.sqlite3
 ├── manage.py
 └── requirements.txt
 ```
-
----
-
-## 16. Evaluation Criteria
-
-| Category            | Description                                 |
-| :------------------ | ------------------------------------------- |
-| **Functionality**   | Core features work as intended              |
-| **Correctness**     | No major bugs or logic errors               |
-| **Code Quality**    | Clean, readable, follows Django conventions |
-| **UI/UX**           | Templates are clear and easy to use         |
-| **Database Design** | Relationships correctly implemented         |
-| **Authentication**  | Works securely                              |
-| **Documentation**   | Clear README and comments                   |
-| **Personal Touch**  | At least one creative enhancement           |
-
