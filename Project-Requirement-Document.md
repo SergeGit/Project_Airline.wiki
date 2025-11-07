@@ -210,20 +210,18 @@ Database (SQLite / PostgreSQL)
 
 ### Project Timeline
 
-
-| Week | Tasks and Milestones                         | Deliverables |
-|------|----------------------------------------------|-------------------------------------------|
-| 1    | Project setup & database modeling            | * Django project initialized, models defined, migrations applied. | \
-|      |      | * Admin integration complete.               | 
-| 2    | Flight list/detail views & templates         | * User-facing views for flight browsing. |  \
-|      |      | * Templates for flight lists and details. | \  
-|      |      | * Basic CSS/Bootstrap styling.               |
+| Week | Tasks and Milestones                           | Deliverables |
+|------|------------------------------------------------|--------------------|
+| 1    | Project setup & database modeling              | - Django project initialized, models defined, migrations applied. | \
+|      |      | - Admin integration complete.           |   |
+| 2    | Flight list/detail views & templates           | - User-facing views for flight browsing. |  \
+|      |      | - Templates for flight lists and details. | \
+|       |       | - Basic CSS Bootstrap styling.        | 
 | 3    | User authentication & booking logic          | * Registration, login/logout, passenger booking logic. | \
 |      |      | * Validation for duplicate bookings.         |
 | 4    | Testing & documentation                      | * Unit and integration tests. | \
-|      |      | * Completed README and PRD documentation. | \  
-|      |      | * Optional stretch features (e.g. REST API). 
-
+|      |      | * Completed README and PRD documentation. | \
+|      |      | * Optional stretch features (e.g. REST API). |
 
  
 ```mermaid
